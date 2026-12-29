@@ -753,8 +753,16 @@
       this.bannerMain = document.getElementById("bannerMain");
 
       this.titleOverlay = document.getElementById("titleOverlay");
-      this.modeCalibration = document.getElementById("modeCalibration");
-      this.modeSprint = document.getElementById("modeSprint");
+      this.levelOverlay = document.getElementById("levelOverlay");
+      this.instructionsOverlay = document.getElementById("instructionsOverlay");
+      this.selectedLevelName = document.getElementById("selectedLevelName");
+      this.levelSelectBtn = document.getElementById("levelSelectBtn");
+      this.instructionsBtn = document.getElementById("instructionsBtn");
+      this.menuRestartBtn = document.getElementById("menuRestartBtn");
+      this.levelPlayBtn = document.getElementById("levelPlayBtn");
+      this.levelBackBtn = document.getElementById("levelBackBtn");
+      this.instructionsBackBtn = document.getElementById("instructionsBackBtn");
+      this.levelCards = Array.from(document.querySelectorAll(".level-card"));
       this.titleBestScore = document.getElementById("titleBestScore");
       this.titleBestMeta = document.getElementById("titleBestMeta");
       this.startBtn = document.getElementById("startBtn");
@@ -787,6 +795,7 @@
       this.audio = new AudioEngine();
       this.records = loadRecords();
       this.mode = "calibration"; // "calibration" | "sprint"
+      this.startWave = 1;
       this.state = "title"; // "title" | "playing" | "paused" | "gameover"
 
       // Viewport metrics (computed in resize)
@@ -986,15 +995,36 @@
       this.canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 
       // UI buttons
-      this.modeCalibration.addEventListener("click", () => {
-        this.audio.unlock();
-        this.setMode("calibration");
-      });
-      this.modeSprint.addEventListener("click", () => {
-        this.audio.unlock();
-        this.setMode("sprint");
-      });
       this.startBtn.addEventListener("click", () => this.startGame());
+      this.menuRestartBtn.addEventListener("click", () => this.startGame());
+      this.levelSelectBtn.addEventListener("click", () => {
+        this.audio.unlock();
+        this.titleOverlay.classList.add("hidden");
+        this.levelOverlay.classList.remove("hidden");
+      });
+      this.levelBackBtn.addEventListener("click", () => {
+        this.levelOverlay.classList.add("hidden");
+        this.titleOverlay.classList.remove("hidden");
+      });
+      this.levelPlayBtn.addEventListener("click", () => {
+        this.levelOverlay.classList.add("hidden");
+        this.startGame();
+      });
+      this.instructionsBtn.addEventListener("click", () => {
+        this.audio.unlock();
+        this.titleOverlay.classList.add("hidden");
+        this.instructionsOverlay.classList.remove("hidden");
+      });
+      this.instructionsBackBtn.addEventListener("click", () => {
+        this.instructionsOverlay.classList.add("hidden");
+        this.titleOverlay.classList.remove("hidden");
+      });
+      this.levelCards.forEach((card) => {
+        card.addEventListener("click", () => {
+          this.audio.unlock();
+          this.selectLevelCard(card);
+        });
+      });
       this.retryBtn.addEventListener("click", () => this.startGame());
       this.resumeBtn.addEventListener("click", () => this.resumeGame());
       this.restartFromPauseBtn.addEventListener("click", () => this.startGame());
@@ -1082,13 +1112,22 @@
     // -----------------------------------------------------------------------
     // MODE, STATE & UI HELPERS
     // -----------------------------------------------------------------------
+    selectLevelCard(card) {
+      this.levelCards.forEach((c) => {
+        const active = c === card;
+        c.classList.toggle("active", active);
+        c.setAttribute("aria-checked", String(active));
+      });
+      this.mode = card.dataset.mode || "calibration";
+      this.startWave = Math.max(1, Number(card.dataset.wave) || 1);
+      if (this.selectedLevelName) {
+        this.selectedLevelName.textContent = card.dataset.label || "SECTOR 01 · CALIBRATION";
+      }
+      this.updateTitleRecords();
+    }
+
     setMode(mode) {
       this.mode = mode;
-      const isCal = mode === "calibration";
-      this.modeCalibration.classList.toggle("active", isCal);
-      this.modeCalibration.setAttribute("aria-checked", String(isCal));
-      this.modeSprint.classList.toggle("active", !isCal);
-      this.modeSprint.setAttribute("aria-checked", String(!isCal));
       this.updateTitleRecords();
     }
 
@@ -1115,6 +1154,8 @@
       this.hud.classList.add("hidden");
       this.pauseOverlay.classList.add("hidden");
       this.gameOverOverlay.classList.add("hidden");
+      this.levelOverlay.classList.add("hidden");
+      this.instructionsOverlay.classList.add("hidden");
       this.titleOverlay.classList.remove("hidden");
       this.touchControls.classList.add("hidden");
       this.updateTitleRecords();
@@ -1125,6 +1166,8 @@
       this.resetWorld();
       this.state = "playing";
       this.titleOverlay.classList.add("hidden");
+      this.levelOverlay.classList.add("hidden");
+      this.instructionsOverlay.classList.add("hidden");
       this.pauseOverlay.classList.add("hidden");
       this.gameOverOverlay.classList.add("hidden");
       this.hud.classList.remove("hidden");
@@ -1133,7 +1176,7 @@
       }
 
       if (this.mode === "calibration") {
-        this.beginWave(1);
+        this.beginWave(this.startWave || 1);
       } else {
         this.showBanner("SPRINT 60", "SYNC TO EXTEND TIME");
         this.spawnSprintPack(3);
