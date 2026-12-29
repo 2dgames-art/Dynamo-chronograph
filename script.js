@@ -3140,6 +3140,26 @@
       ctx.arc(0, 0, 4.5 + energy * 3.2, 0, TWO_PI);
       ctx.fill();
 
+      // Circular cooldown ring around the connected [C] coil
+      ctx.shadowBlur = 0;
+      const cdFrac = clamp(1 - this.coilCooldown / 0.55, 0, 1);
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.arc(0, 0, 23, 0, TWO_PI);
+      ctx.stroke();
+
+      if (cdFrac > 0.01) {
+        ctx.strokeStyle = cdFrac >= 0.99 ? COLORS.cyanGlow : COLORS.brassBright;
+        ctx.shadowColor = cdFrac >= 0.99 ? COLORS.cyan : "transparent";
+        ctx.shadowBlur = cdFrac >= 0.99 ? 10 : 0;
+        ctx.lineWidth = 2.6;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.arc(0, 0, 23, -HALF_PI, -HALF_PI + cdFrac * TWO_PI);
+        ctx.stroke();
+      }
+
       // Subtle key glyph hint beside the coil
       ctx.shadowBlur = 0;
       ctx.rotate(-coilAngle);
