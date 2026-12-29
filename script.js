@@ -3318,43 +3318,90 @@
         ctx.globalAlpha = 0.45;
       }
 
-      // Rotating brass rotor casing
-      ctx.rotate(p.angle);
+      // Animated Mechanical Energy Token (outer toothed gear + orbiting coil nodes)
+      const tokenSpin = this.elapsed * (1.8 + this.timeScale * 2.6);
+      const tokenPulse = 1 + Math.sin(this.elapsed * 7.5) * 0.08;
+
       if (p.dashTimer > 0) {
-        ctx.scale(1.3, 0.78);
+        ctx.save();
+        ctx.rotate(p.angle);
+        ctx.scale(1.28, 0.8);
+        ctx.rotate(-p.angle);
       }
 
-      // Directional slicer prow
+      // Outer counter-rotating toothed brass gear ring
+      ctx.save();
+      ctx.rotate(-tokenSpin);
+      drawGearShape(ctx, 10, p.r + 3.5, p.r + 0.2, p.r * 0.72);
+      ctx.fillStyle = p.dashTimer > 0 ? COLORS.cyanGlow : "#a8833d";
+      ctx.fill("evenodd");
+      ctx.strokeStyle = "rgba(25, 18, 8, 0.78)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.restore();
+
+      // Dual orbiting magnetic energy nodes
+      for (let k = 0; k < 2; k++) {
+        const oa = tokenSpin * 1.45 + k * Math.PI;
+        const ox = Math.cos(oa) * (p.r + 6.5);
+        const oy = Math.sin(oa) * (p.r + 6.5);
+        ctx.fillStyle = k === 0 ? COLORS.cyan : COLORS.brassBright;
+        ctx.shadowColor = k === 0 ? COLORS.cyan : COLORS.brassBright;
+        ctx.shadowBlur = 9;
+        ctx.beginPath();
+        ctx.arc(ox, oy, 2.7, 0, TWO_PI);
+        ctx.fill();
+      }
+      ctx.shadowBlur = 0;
+
+      // Rotating directional aim prow (tracks mouse or keyboard movement)
+      ctx.rotate(p.angle);
       ctx.fillStyle = p.dashTimer > 0 ? COLORS.cyanGlow : COLORS.brassBright;
       ctx.beginPath();
-      ctx.moveTo(p.r + 7, 0);
-      ctx.lineTo(p.r * 0.15, -p.r * 0.55);
-      ctx.lineTo(p.r * 0.15, p.r * 0.55);
+      ctx.moveTo(p.r + 9, 0);
+      ctx.lineTo(p.r * 0.2, -p.r * 0.52);
+      ctx.lineTo(p.r * 0.2, p.r * 0.52);
       ctx.closePath();
       ctx.fill();
 
-      // Main brass gimbal body
+      // Main machined brass token coin body
       const bodyGrad = ctx.createRadialGradient(-4, -4, 2, 0, 0, p.r);
       bodyGrad.addColorStop(0, "#fff2cf");
       bodyGrad.addColorStop(0.55, "#c99d4a");
       bodyGrad.addColorStop(1, "#5c4119");
       ctx.fillStyle = bodyGrad;
       ctx.beginPath();
-      ctx.arc(0, 0, p.r, 0, TWO_PI);
+      ctx.arc(0, 0, p.r * 0.92, 0, TWO_PI);
       ctx.fill();
+      ctx.strokeStyle = "#3a2810";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
 
-      // Inner dynamo core
+      // Recessed inner mechanical rivets
+      ctx.fillStyle = "#4d3515";
+      for (let rIdx = 0; rIdx < 4; rIdx++) {
+        const ra = (rIdx / 4) * TWO_PI + Math.PI / 4;
+        ctx.beginPath();
+        ctx.arc(Math.cos(ra) * (p.r * 0.7), Math.sin(ra) * (p.r * 0.7), 1.35, 0, TWO_PI);
+        ctx.fill();
+      }
+
+      // Pulsing glowing cyan energy core aperture
       ctx.fillStyle = COLORS.cyan;
       ctx.shadowColor = COLORS.cyan;
       ctx.shadowBlur = p.dashTimer > 0 ? 22 : 12;
       ctx.beginPath();
-      ctx.arc(0, 0, p.r * 0.54, 0, TWO_PI);
+      ctx.arc(0, 0, p.r * 0.48 * tokenPulse, 0, TWO_PI);
       ctx.fill();
 
       ctx.fillStyle = COLORS.ivory;
       ctx.beginPath();
-      ctx.arc(-1.5, -1.5, p.r * 0.24, 0, TWO_PI);
+      ctx.arc(-1.2, -1.2, p.r * 0.2, 0, TWO_PI);
       ctx.fill();
+
+      if (p.dashTimer > 0) {
+        ctx.restore();
+      }
 
       ctx.restore();
     }
