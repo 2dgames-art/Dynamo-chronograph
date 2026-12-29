@@ -3349,6 +3349,108 @@
       ctx.stroke();
 
       ctx.restore();
+
+      // =====================================================================
+      // 2. RPM / TORQUE HAND (Cyan) — clamped to [-120°, +120°] with stop pins
+      // =====================================================================
+      const rpmR = this.arenaR * 0.68;
+      const rpmMin = -HALF_PI - (Math.PI * 2) / 3;
+      const rpmMax = -HALF_PI + (Math.PI * 2) / 3;
+      const rpmNorm = clamp(this.flywheelVel / 16, -1, 1);
+      const rpmAngle = -HALF_PI + rpmNorm * ((Math.PI * 2) / 3);
+      const rpmAtLimit = Math.abs(rpmNorm) >= 0.96;
+
+      ctx.save();
+      // Dashed range track
+      ctx.strokeStyle = rpmAtLimit ? "rgba(255, 90, 82, 0.5)" : "rgba(82, 229, 255, 0.2)";
+      ctx.lineWidth = 1.8;
+      ctx.setLineDash([4, 5]);
+      ctx.beginPath();
+      ctx.arc(0, 0, rpmR, rpmMin, rpmMax);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Hard limit stop pins at MIN / MAX
+      [rpmMin, rpmMax].forEach((limA) => {
+        const lx = Math.cos(limA) * rpmR;
+        const ly = Math.sin(limA) * rpmR;
+        ctx.fillStyle = rpmAtLimit ? COLORS.ruby : "rgba(255, 90, 82, 0.65)";
+        ctx.shadowColor = COLORS.ruby;
+        ctx.shadowBlur = rpmAtLimit ? 10 : 0;
+        ctx.beginPath();
+        ctx.arc(lx, ly, 3.6, 0, TWO_PI);
+        ctx.fill();
+      });
+      ctx.shadowBlur = 0;
+
+      // Cyan Torque Needle
+      ctx.rotate(rpmAngle);
+      ctx.strokeStyle = rpmAtLimit ? COLORS.ruby : COLORS.cyan;
+      ctx.shadowColor = rpmAtLimit ? COLORS.ruby : COLORS.cyan;
+      ctx.shadowBlur = 8;
+      ctx.lineWidth = 2.6;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(-this.arenaR * 0.12, 0);
+      ctx.lineTo(rpmR * 0.96, 0);
+      ctx.stroke();
+      ctx.restore();
+
+      // =====================================================================
+      // 3. COIL RESERVE HAND (Brass Sword) — clamped to [0%..100%] upper arc
+      // =====================================================================
+      const coilR = this.arenaR * 0.5;
+      const coilStart = -Math.PI * 0.85;
+      const coilEnd = -Math.PI * 0.15;
+      const coilNorm = clamp(this.player.charge / 100, 0, 1);
+      const coilAngle = lerp(coilStart, coilEnd, coilNorm);
+      const coilAtMax = coilNorm >= 0.99;
+
+      ctx.save();
+      ctx.strokeStyle = coilAtMax ? "rgba(246, 219, 160, 0.65)" : "rgba(212, 173, 95, 0.24)";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, coilR, coilStart, coilEnd);
+      ctx.stroke();
+
+      // Active filled progress arc
+      ctx.strokeStyle = coilAtMax ? COLORS.cyanGlow : COLORS.brassBright;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.arc(0, 0, coilR, coilStart, coilAngle);
+      ctx.stroke();
+
+      // MIN / MAX limit labels
+      ctx.font = `700 ${Math.max(8, Math.round(this.arenaR * 0.028))}px "Consolas", monospace`;
+      ctx.textAlign = "center";
+      ctx.fillStyle = "rgba(212, 173, 95, 0.6)";
+      ctx.fillText("0%", Math.cos(coilStart) * (coilR + 14), Math.sin(coilStart) * (coilR + 14));
+      ctx.fillStyle = coilAtMax ? COLORS.cyanGlow : "rgba(246, 219, 160, 0.8)";
+      ctx.fillText("MAX", Math.cos(coilEnd) * (coilR + 16), Math.sin(coilEnd) * (coilR + 16));
+
+      // Brass Sword Hand
+      ctx.rotate(coilAngle);
+      ctx.fillStyle = coilAtMax ? COLORS.cyanGlow : COLORS.brassBright;
+      ctx.beginPath();
+      ctx.moveTo(coilR * 0.95, 0);
+      ctx.lineTo(0, -3.5);
+      ctx.lineTo(-this.arenaR * 0.08, 0);
+      ctx.lineTo(0, 3.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // Central Multi-Hand Pivot Cap
+      ctx.save();
+      ctx.fillStyle = COLORS.brassBright;
+      ctx.beginPath();
+      ctx.arc(0, 0, 6.5, 0, TWO_PI);
+      ctx.fill();
+      ctx.fillStyle = COLORS.ruby;
+      ctx.beginPath();
+      ctx.arc(0, 0, 2.8, 0, TWO_PI);
+      ctx.fill();
+      ctx.restore();
     }
 
     drawPickups(ctx) {
