@@ -726,6 +726,304 @@
   }
 
   // =========================================================================
+  // HYDROELECTRIC TURBINE PIT BACKGROUND CACHE (OFFSCREEN)
+  // =========================================================================
+  function createHydroPitCache(width, height, cx, cy, arenaR, dpr) {
+    const c = document.createElement("canvas");
+    c.width = Math.max(1, Math.ceil(width * dpr));
+    c.height = Math.max(1, Math.ceil(height * dpr));
+    const ctx = c.getContext("2d");
+    ctx.scale(dpr, dpr);
+
+    // 1. Deep subterranean concrete & steel pit base
+    const bgGrad = ctx.createRadialGradient(cx, cy, arenaR * 0.4, cx, cy, Math.max(width, height) * 0.78);
+    bgGrad.addColorStop(0, "#102033");
+    bgGrad.addColorStop(0.5, "#08121e");
+    bgGrad.addColorStop(1, "#03070d");
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, width, height);
+
+    // Subtle concrete wall panel grid & rivets
+    const panel = Math.max(48, Math.round(arenaR * 0.24));
+    ctx.strokeStyle = "rgba(110, 145, 185, 0.065)";
+    ctx.lineWidth = 1;
+    for (let x = 0; x < width; x += panel) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, height);
+      ctx.stroke();
+    }
+    for (let y = 0; y < height; y += panel) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(width, y);
+      ctx.stroke();
+    }
+
+    // 2. Vertical Water Channels (left & right aqueducts) + lower tailrace
+    const chW = Math.max(54, arenaR * 0.28);
+    const chOffset = Math.max(arenaR * 1.24, Math.min(width * 0.36, arenaR * 1.55));
+    const leftChX = cx - chOffset - chW * 0.5;
+    const rightChX = cx + chOffset - chW * 0.5;
+
+    const drawWaterChannel = (x, y, w, h, vertical = true) => {
+      // Concrete curb wall
+      ctx.fillStyle = "#162230";
+      ctx.fillRect(x - 8, y - (vertical ? 0 : 8), w + 16, h + (vertical ? 0 : 16));
+
+      // Deep submerged water trough
+      const wg = vertical
+        ? ctx.createLinearGradient(x, 0, x + w, 0)
+        : ctx.createLinearGradient(0, y, 0, y + h);
+      wg.addColorStop(0, "#051929");
+      wg.addColorStop(0.28, "#0c3c5c");
+      wg.addColorStop(0.5, "#155a80");
+      wg.addColorStop(0.72, "#0c3c5c");
+      wg.addColorStop(1, "#051929");
+      ctx.fillStyle = wg;
+      ctx.fillRect(x, y, w, h);
+
+      // Inner ledge highlight
+      ctx.strokeStyle = "rgba(82, 229, 255, 0.28)";
+      ctx.lineWidth = 1.5;
+      if (vertical) {
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x, y + h);
+        ctx.moveTo(x + w, y);
+        ctx.lineTo(x + w, y + h);
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + w, y);
+        ctx.moveTo(x, y + h);
+        ctx.lineTo(x + w, y + h);
+        ctx.stroke();
+      }
+
+      // Outer curb hazard ticks
+      ctx.fillStyle = "rgba(212, 173, 95, 0.26)";
+      if (vertical) {
+        for (let ty = 12; ty < h; ty += 36) {
+          ctx.fillRect(x - 6, y + ty, 4, 14);
+          ctx.fillRect(x + w + 2, y + ty, 4, 14);
+        }
+      }
+    };
+
+    if (leftChX > 8) drawWaterChannel(leftChX, 0, chW, height, true);
+    if (rightChX + chW < width - 8) drawWaterChannel(rightChX, 0, chW, height, true);
+
+    // Lower cross-tailrace water channel beneath the arena
+    const tailH = Math.max(40, arenaR * 0.19);
+    const tailY = cy + arenaR * 1.12;
+    if (tailY < height - 8) {
+      drawWaterChannel(0, tailY, width, tailH, false);
+    }
+
+    // 3. Diagonal Heavy Penstock Intake Pipes feeding toward the central pit
+    const drawPipe = (x1, y1, x2, y2, thickness) => {
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.strokeStyle = "#080f18";
+      ctx.lineWidth = thickness + 6;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      const pg = ctx.createLinearGradient(x1, y1 - thickness * 0.5, x1, y1 + thickness * 0.5);
+      pg.addColorStop(0, "#4c6278");
+      pg.addColorStop(0.35, "#263646");
+      pg.addColorStop(0.75, "#15202b");
+      pg.addColorStop(1, "#334659");
+      ctx.strokeStyle = pg;
+      ctx.lineWidth = thickness;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      // Bolted steel flanges along the pipe
+      const ang = Math.atan2(y2 - y1, x2 - x1);
+      [0.25, 0.52, 0.78].forEach((t) => {
+        const fx = lerp(x1, x2, t);
+        const fy = lerp(y1, y2, t);
+        ctx.save();
+        ctx.translate(fx, fy);
+        ctx.rotate(ang);
+        ctx.fillStyle = "#485d73";
+        ctx.fillRect(-4, -thickness * 0.62, 8, thickness * 1.24);
+        ctx.strokeStyle = "#121b24";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(-4, -thickness * 0.62, 8, thickness * 1.24);
+        ctx.restore();
+      });
+      ctx.restore();
+    };
+
+    drawPipe(0, cy - arenaR * 0.62, cx - arenaR * 0.92, cy - arenaR * 0.25, Math.max(18, arenaR * 0.095));
+    drawPipe(width, cy - arenaR * 0.62, cx + arenaR * 0.92, cy - arenaR * 0.25, Math.max(18, arenaR * 0.095));
+    drawPipe(0, cy + arenaR * 0.45, cx - arenaR * 0.96, cy + arenaR * 0.18, Math.max(14, arenaR * 0.075));
+    drawPipe(width, cy + arenaR * 0.45, cx + arenaR * 0.96, cy + arenaR * 0.18, Math.max(14, arenaR * 0.075));
+
+    // 4. Recessed Twin Turbine Bay Housings (static outer steel rings)
+    const turbR = Math.max(40, arenaR * 0.27);
+    const turbOffsetX = chOffset;
+    const turbPositions = [
+      { x: cx - turbOffsetX, y: cy },
+      { x: cx + turbOffsetX, y: cy },
+    ];
+    turbPositions.forEach((tp) => {
+      if (tp.x - turbR < -20 || tp.x + turbR > width + 20) return;
+      ctx.save();
+      ctx.translate(tp.x, tp.y);
+      ctx.beginPath();
+      ctx.arc(0, 0, turbR + 10, 0, TWO_PI);
+      ctx.fillStyle = "#131e2c";
+      ctx.fill();
+      ctx.strokeStyle = "#566a7f";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(0, 0, turbR, 0, TWO_PI);
+      ctx.fillStyle = "#061d2e";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(82, 229, 255, 0.32)";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Housing bolt circle
+      ctx.fillStyle = "#a88b52";
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * TWO_PI;
+        ctx.beginPath();
+        ctx.arc(Math.cos(a) * (turbR + 5), Math.sin(a) * (turbR + 5), 2.1, 0, TWO_PI);
+        ctx.fill();
+      }
+      ctx.restore();
+    });
+
+    // 5. Metal Catwalk Platforms & Brass Safety Railings
+    const drawCatwalk = (x, y, w, h) => {
+      ctx.save();
+      // Drop shadow onto water/pit
+      ctx.fillStyle = "rgba(0, 0, 0, 0.52)";
+      ctx.fillRect(x, y + 6, w, h);
+
+      // Steel deck
+      ctx.fillStyle = "#1d2938";
+      ctx.fillRect(x, y, w, h);
+
+      // Diamond grate cross-hatch pattern
+      ctx.strokeStyle = "rgba(140, 170, 200, 0.14)";
+      ctx.lineWidth = 1;
+      for (let gx = x; gx < x + w; gx += 12) {
+        ctx.beginPath();
+        ctx.moveTo(gx, y);
+        ctx.lineTo(Math.min(x + w, gx + h), y + h);
+        ctx.stroke();
+      }
+
+      // Yellow-brass industrial safety railings (top & bottom edges)
+      ctx.strokeStyle = "rgba(212, 173, 95, 0.65)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x, y + 2);
+      ctx.lineTo(x + w, y + 2);
+      ctx.moveTo(x, y + h - 2);
+      ctx.lineTo(x + w, y + h - 2);
+      ctx.stroke();
+
+      // Railing posts
+      ctx.fillStyle = "#d4ad5f";
+      for (let px = x + 6; px < x + w - 4; px += 28) {
+        ctx.fillRect(px, y, 2, 5);
+        ctx.fillRect(px, y + h - 5, 2, 5);
+      }
+      ctx.restore();
+    };
+
+    const cwH = Math.max(20, arenaR * 0.085);
+    drawCatwalk(0, cy - arenaR * 0.96, width, cwH);
+    drawCatwalk(0, cy + arenaR * 0.88, width, cwH);
+
+    // 6. Electrical Components: Transformer Coils & Ceramic Insulators
+    const drawTransformerBank = (x, y, dir) => {
+      ctx.save();
+      ctx.translate(x, y);
+      // Heavy base cabinet
+      ctx.fillStyle = "#162231";
+      ctx.strokeStyle = "#485d73";
+      ctx.lineWidth = 2;
+      ctx.fillRect(-34, -22, 68, 44);
+      ctx.strokeRect(-34, -22, 68, 44);
+
+      // Cooling fins
+      ctx.fillStyle = "#263649";
+      for (let fx = -26; fx <= 22; fx += 8) {
+        ctx.fillRect(fx, -18, 4, 36);
+      }
+
+      // Copper high-voltage coils / ceramic insulators
+      [-18, 0, 18].forEach((ix) => {
+        const iy = dir < 0 ? -28 : 22;
+        ctx.fillStyle = "#8a5a32";
+        ctx.fillRect(ix - 5, iy, 10, 10);
+        ctx.fillStyle = "#b8c7d9";
+        ctx.fillRect(ix - 7, iy + (dir < 0 ? -5 : 4), 14, 3);
+        ctx.fillRect(ix - 6, iy + (dir < 0 ? -10 : 9), 12, 3);
+      });
+
+      // High-voltage caution diamond
+      ctx.fillStyle = "#d4ad5f";
+      ctx.beginPath();
+      ctx.moveTo(0, -8);
+      ctx.lineTo(8, 0);
+      ctx.lineTo(0, 8);
+      ctx.lineTo(-8, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    };
+
+    if (width > arenaR * 2.9) {
+      drawTransformerBank(cx - arenaR * 1.48, cy - arenaR * 0.56, -1);
+      drawTransformerBank(cx + arenaR * 1.48, cy - arenaR * 0.56, -1);
+      drawTransformerBank(cx - arenaR * 1.48, cy + arenaR * 0.58, 1);
+      drawTransformerBank(cx + arenaR * 1.48, cy + arenaR * 0.58, 1);
+    }
+
+    // Thick braided power conduits routing into central bezel
+    ctx.strokeStyle = "#b8733c";
+    ctx.lineWidth = 4;
+    ctx.globalAlpha = 0.55;
+    [
+      [cx - arenaR * 1.48, cy - arenaR * 0.56, cx - arenaR * 0.96, cy - arenaR * 0.34],
+      [cx + arenaR * 1.48, cy - arenaR * 0.56, cx + arenaR * 0.96, cy - arenaR * 0.34],
+      [cx - arenaR * 1.48, cy + arenaR * 0.58, cx - arenaR * 0.96, cy + arenaR * 0.34],
+      [cx + arenaR * 1.48, cy + arenaR * 0.58, cx + arenaR * 0.96, cy + arenaR * 0.34],
+    ].forEach(([x1, y1, x2, y2]) => {
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+    });
+    ctx.globalAlpha = 1;
+
+    return {
+      canvas: c,
+      chOffset,
+      chW,
+      turbR,
+      tailY,
+      tailH,
+    };
+  }
+
+  // =========================================================================
   // GAME ENGINE
   // =========================================================================
   class DynamoChronographGame {
@@ -806,6 +1104,9 @@
       this.cy = 360;
       this.arenaR = 300;
       this.dialCache = null;
+      this.pitCache = null;
+      this.pitFlow = 0;
+      this.pitTurbineAngle = 0;
 
       // Ambient background gears & dust
       this.gears = [
@@ -1107,6 +1408,7 @@
       const reservedY = this.width < 680 ? 96 : 64;
       this.arenaR = Math.max(155, Math.min(minDim * 0.415, (this.height - reservedY) * 0.435));
       this.dialCache = createDialCache(this.arenaR, this.dpr);
+      this.pitCache = createHydroPitCache(this.width, this.height, this.cx, this.cy, this.arenaR, this.dpr);
     }
 
     // -----------------------------------------------------------------------
@@ -1791,6 +2093,8 @@
         this.sweepAngle = normalizeAngle(this.sweepAngle + CFG.sweepBaseSpeed * idleScale * rawDt);
         this.gears.forEach((g) => (g.angle += g.ratio * idleScale * rawDt));
         this.dust.forEach((m) => (m.a += m.speed * rawDt));
+        this.pitFlow += rawDt * 42;
+        this.pitTurbineAngle += rawDt * 1.1;
         this.phaseGate.pulse += rawDt * 3;
         return;
       }
@@ -1833,9 +2137,11 @@
       const playerDt = rawDt * lerp(0.86, 1.04, this.timeScale);
       const worldDt = rawDt * this.timeScale;
 
-      // Ambient gears & dust driven by timeScale
+      // Ambient gears, turbines, water flow & dust driven by timeScale
       this.gears.forEach((g) => (g.angle += g.ratio * this.timeScale * rawDt));
       this.dust.forEach((m) => (m.a += m.speed * (0.35 + this.timeScale) * rawDt));
+      this.pitFlow += rawDt * (38 + this.timeScale * 95);
+      this.pitTurbineAngle += rawDt * (0.75 + this.timeScale * 2.1);
 
       // Sprint clock runs gently modulated by motion (never fully stops so tension stays high)
       if (this.mode === "sprint") {
@@ -2299,13 +2605,18 @@
       ctx.save();
       ctx.scale(this.dpr, this.dpr);
 
-      // Background obsidian observatory
-      const bgGrad = ctx.createRadialGradient(this.cx, this.cy, this.arenaR * 0.35, this.cx, this.cy, Math.max(this.width, this.height) * 0.72);
-      bgGrad.addColorStop(0, "#142238");
-      bgGrad.addColorStop(0.55, "#09111f");
-      bgGrad.addColorStop(1, "#04070e");
-      ctx.fillStyle = bgGrad;
-      ctx.fillRect(0, 0, this.width, this.height);
+      // Draw cached 2D hydroelectric turbine pit background & live water/turbine animation
+      if (this.pitCache) {
+        ctx.drawImage(this.pitCache.canvas, 0, 0, this.width, this.height);
+        this.drawHydroPitDynamic(ctx);
+      } else {
+        const bgGrad = ctx.createRadialGradient(this.cx, this.cy, this.arenaR * 0.35, this.cx, this.cy, Math.max(this.width, this.height) * 0.72);
+        bgGrad.addColorStop(0, "#142238");
+        bgGrad.addColorStop(0.55, "#09111f");
+        bgGrad.addColorStop(1, "#04070e");
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, this.width, this.height);
+      }
 
       // Subtle screen shake
       const sx = this.shake > 0.2 ? (Math.random() * 2 - 1) * this.shake : 0;
@@ -2444,6 +2755,109 @@
       }
 
       ctx.restore();
+    }
+
+    drawHydroPitDynamic(ctx) {
+      const pit = this.pitCache;
+      if (!pit) return;
+      const { chOffset, chW, turbR, tailY, tailH } = pit;
+      const leftChX = this.cx - chOffset - chW * 0.5;
+      const rightChX = this.cx + chOffset - chW * 0.5;
+
+      // 1. Animated flowing water streaks in vertical aqueduct channels
+      ctx.save();
+      ctx.strokeStyle = "rgba(130, 235, 255, 0.24)";
+      ctx.lineWidth = 2;
+      const drawFlowStreaks = (x) => {
+        if (x + chW < 0 || x > this.width) return;
+        for (let i = 0; i < 4; i++) {
+          const lx = x + ((i + 0.5) / 4) * chW;
+          const phase = (this.pitFlow + i * 57) % 90;
+          for (let y = -90 + phase; y < this.height; y += 90) {
+            ctx.beginPath();
+            ctx.moveTo(lx, y);
+            ctx.lineTo(lx, y + 34);
+            ctx.stroke();
+          }
+        }
+      };
+      drawFlowStreaks(leftChX);
+      drawFlowStreaks(rightChX);
+
+      // Horizontal flow streaks in lower tailrace channel
+      if (tailY < this.height) {
+        ctx.strokeStyle = "rgba(130, 235, 255, 0.2)";
+        const hPhase = (this.pitFlow * 1.1) % 120;
+        for (let row = 0; row < 2; row++) {
+          const ry = tailY + ((row + 0.5) / 2) * tailH;
+          for (let x = -120 + hPhase + row * 40; x < this.width; x += 120) {
+            ctx.beginPath();
+            ctx.moveTo(x, ry);
+            ctx.lineTo(x + 48, ry);
+            ctx.stroke();
+          }
+        }
+      }
+      ctx.restore();
+
+      // 2. Spinning submerged hydroelectric runner turbines
+      [
+        { x: this.cx - chOffset, y: this.cy, dir: 1 },
+        { x: this.cx + chOffset, y: this.cy, dir: -1 },
+      ].forEach((t) => {
+        if (t.x - turbR < -20 || t.x + turbR > this.width + 20) return;
+        ctx.save();
+        ctx.translate(t.x, t.y);
+        ctx.rotate(this.pitTurbineAngle * t.dir);
+        // 8 curved hydro turbine blades
+        for (let b = 0; b < 8; b++) {
+          ctx.save();
+          ctx.rotate((b / 8) * TWO_PI);
+          ctx.fillStyle = "rgba(72, 138, 178, 0.65)";
+          ctx.strokeStyle = "rgba(160, 230, 255, 0.35)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(8, -4);
+          ctx.quadraticCurveTo(turbR * 0.58, -turbR * 0.32, turbR * 0.9, -6);
+          ctx.lineTo(turbR * 0.86, 8);
+          ctx.quadraticCurveTo(turbR * 0.5, -4, 8, 5);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+        // Central brass-and-steel hub cap
+        ctx.fillStyle = "#223447";
+        ctx.strokeStyle = "#d4ad5f";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, turbR * 0.24, 0, TWO_PI);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      // 3. Pulsing electrical power nodes along conduits feeding the arena
+      if (this.width > this.arenaR * 2.9) {
+        const pulse = (this.pitFlow * 0.015) % 1;
+        const nodes = [
+          [this.cx - this.arenaR * 1.48, this.cy - this.arenaR * 0.56, this.cx - this.arenaR * 0.96, this.cy - this.arenaR * 0.34],
+          [this.cx + this.arenaR * 1.48, this.cy - this.arenaR * 0.56, this.cx + this.arenaR * 0.96, this.cy - this.arenaR * 0.34],
+          [this.cx - this.arenaR * 1.48, this.cy + this.arenaR * 0.58, this.cx - this.arenaR * 0.96, this.cy + this.arenaR * 0.34],
+          [this.cx + this.arenaR * 1.48, this.cy + this.arenaR * 0.58, this.cx + this.arenaR * 0.96, this.cy + this.arenaR * 0.34],
+        ];
+        ctx.save();
+        ctx.fillStyle = COLORS.cyan;
+        ctx.shadowColor = COLORS.cyan;
+        ctx.shadowBlur = 10;
+        nodes.forEach(([x1, y1, x2, y2], idx) => {
+          const t = (pulse + idx * 0.25) % 1;
+          ctx.beginPath();
+          ctx.arc(lerp(x1, x2, t), lerp(y1, y2, t), 3.2, 0, TWO_PI);
+          ctx.fill();
+        });
+        ctx.restore();
+      }
     }
 
     drawUnderGlassClockwork(ctx) {
