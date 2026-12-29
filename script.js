@@ -1094,6 +1094,7 @@
       this.fwCCWBtn = document.getElementById("fwCCWBtn");
       this.fwCWBtn = document.getElementById("fwCWBtn");
       this.fwBrakeBtn = document.getElementById("fwBrakeBtn");
+      this.coilActivateBtn = document.getElementById("coilActivateBtn");
 
       this.audio = new AudioEngine();
       this.records = loadRecords();
@@ -1117,6 +1118,8 @@
       this.flywheelDrive = 0; // -1 CCW, 0 coast, +1 CW
       this.flywheelBrake = false;
       this.uiFwRpm = -1;
+      this.coilCooldown = 0;
+      this.coilFlash = 0;
 
       // Ambient background gears & dust
       this.gears = [
@@ -1268,6 +1271,11 @@
 
         this.keys.add(code);
 
+        if (code === "KeyC" && !e.repeat) {
+          this.activateConnectedCoil();
+          return;
+        }
+
         if (this.state === "playing") {
           if ((code === "Space" || code === "ShiftLeft" || code === "ShiftRight") && !e.repeat) {
             this.triggerDash();
@@ -1343,6 +1351,12 @@
         });
         window.addEventListener("touchend", () => {
           this.flywheelBrake = false;
+        });
+      }
+      if (this.coilActivateBtn) {
+        this.coilActivateBtn.addEventListener("click", () => {
+          this.audio.unlock();
+          this.activateConnectedCoil();
         });
       }
 
@@ -2691,6 +2705,7 @@
 
       this.drawUnderGlassClockwork(ctx);
       this.drawFlywheel(ctx);
+      this.drawConnectedCoil(ctx);
       this.drawLiveSubDials(ctx);
       this.drawPhaseGate(ctx);
       this.drawChronographHand(ctx);
@@ -2942,6 +2957,9 @@
       }
 
       // Update RPM readout in widget
+      if (this.coilCooldown > 0) this.coilCooldown = Math.max(0, this.coilCooldown - rawDt);
+      if (this.coilFlash > 0) this.coilFlash = Math.max(0, this.coilFlash - rawDt * 2.4);
+
       if (this.fwRpmValue) {
         const rpm = Math.round((Math.abs(this.flywheelVel) / TWO_PI) * 60);
         if (rpm !== this.uiFwRpm) {
@@ -3013,6 +3031,122 @@
       ctx.arc(0, 0, r * 0.16, 0, TWO_PI);
       ctx.fill();
       ctx.stroke();
+
+      ctx.restore();
+    }
+
+    activateConnectedCoil() {
+      if (this.coilCooldown > 0) return;
+
+      const fwR = this.arenaR * 0.62;
+      const coilAngle = -Math.PI * 0.25;
+      const cx = Math.cos(coilAngle) * (fwR * 1.24);
+      const cy = Math.sin(coilAngle) * (fwR * 1.24);
+      const rimX = Math.cos(coilAngle) * fwR;
+      const rimY = Math.sin(coilAngle) * fwR;
+
+      const speedNorm = clamp(Math.abs(this.flywheelVel) / 14, 0.2, 1);
+      const pulseR = this.arenaR * (0.28 + speedNorm * 0.42);
+
+      // Draw kinetic energy from the flywheel to power the coil pulse
+      this.flywheelVel *= 0.72;
+      this.coilCooldown = 0.55;
+      this.coilFlash = 1.0;
+
+      if (this.state === "playing") {
+        this.player.charge = Math.min(100, this.player.charge + 14 + speedNorm * 16);
+      }
+
+      this.audio.playPulse(speedNorm > 0.7);
+      this.shake = Math.max(this.shake, 5 + speedNorm * 6);
+      this.spawnArc(rimX, rimY, cx, cy, COLORS.cyanGlow, 0.24, 3.0);
+      this.spawnRing(cx, cy, 12, pulseR, COLORS.cyan, 4.5, 0.44);
+      this.spawnRing(cx, cy, 6, pulseR * 0.68, COLORS.brassBright, 2.5, 0.34);
+      this.spawnParticles(cx, cy, 18, COLORS.cyan, 65, 220, 2.6, 0.42);
+      this.spawnText(cx, cy - 26, speedNorm > 0.7 ? "SURGE PULSE!" : "COIL PULSE", COLORS.cyan, 13);
+
+      // Affect active enemies & projectiles when in-game
+      if (this.state === "playing") {
+        for (let i = this.projectiles.length - 1; i >= 0; i--) {
+          const pr = this.projectiles[i];
+          if (!pr.friendly && dist(cx, cy, pr.x, pr.y) <= pulseR) {
+            this.spawnParticles(pr.x, pr.y, 5, COLORS.cyan, 40, 120, 2, 0.28);
+            this.projectiles.splice(i, 1);
+          }
+        }
+        for (let i = this.enemies.length - 1; i >= 0; i--) {
+          const e = this.enemies[i];
+          if (e.spawnTimer > 0) continue;
+          if (dist(cx, cy, e.x, e.y) <= pulseR + e.r) {
+            this.spawnArc(cx, cy, e.x, e.y, COLORS.cyan, 0.22, 2.4);
+            this.damageEnemy(e, speedNorm > 0.75 ? 2 : 1, "pulse");
+          }
+        }
+      }
+    }
+
+    drawConnectedCoil(ctx) {
+      const fwR = this.arenaR * 0.62;
+      const coilAngle = -Math.PI * 0.25;
+      const rimX = Math.cos(coilAngle) * fwR;
+      const rimY = Math.sin(coilAngle) * fwR;
+      const cx = Math.cos(coilAngle) * (fwR * 1.24);
+      const cy = Math.sin(coilAngle) * (fwR * 1.24);
+      const speedNorm = clamp(Math.abs(this.flywheelVel) / 14, 0, 1);
+      const energy = clamp(speedNorm * 0.8 + this.coilFlash, 0, 1);
+
+      ctx.save();
+
+      // Thick copper coupling busbar linking flywheel rim -> induction coil
+      ctx.strokeStyle = "#8a5a32";
+      ctx.lineWidth = 7;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(rimX, rimY);
+      ctx.lineTo(cx, cy);
+      ctx.stroke();
+
+      ctx.strokeStyle = `rgba(82, 229, 255, ${0.22 + energy * 0.65})`;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(rimX, rimY);
+      ctx.lineTo(cx, cy);
+      ctx.stroke();
+
+      // Induction coil housing oriented along radial axis
+      ctx.translate(cx, cy);
+      ctx.rotate(coilAngle);
+
+      // Steel core mounting bracket
+      ctx.fillStyle = "#1a2636";
+      ctx.strokeStyle = "#d4ad5f";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.roundRect(-14, -17, 28, 34, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      // Stacked copper winding loops
+      for (let i = -2; i <= 2; i++) {
+        ctx.fillStyle = i % 2 === 0 ? "#c8753e" : "#9c5528";
+        ctx.fillRect(-11, i * 6 - 2, 22, 4);
+      }
+
+      // Glowing central cyan energy capacitor filament
+      ctx.fillStyle = energy > 0.7 ? COLORS.ivory : COLORS.cyan;
+      ctx.shadowColor = COLORS.cyan;
+      ctx.shadowBlur = 8 + energy * 16;
+      ctx.beginPath();
+      ctx.arc(0, 0, 4.5 + energy * 3.2, 0, TWO_PI);
+      ctx.fill();
+
+      // Subtle key glyph hint beside the coil
+      ctx.shadowBlur = 0;
+      ctx.rotate(-coilAngle);
+      ctx.font = `700 ${Math.max(8, Math.round(this.arenaR * 0.032))}px "Consolas", monospace`;
+      ctx.textAlign = "center";
+      ctx.fillStyle = `rgba(82, 229, 255, ${0.65 + energy * 0.35})`;
+      ctx.fillText("[C]", 0, 29);
 
       ctx.restore();
     }

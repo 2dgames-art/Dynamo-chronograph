@@ -1107,6 +1107,18 @@ kbd {
   box-shadow: 0 0 10px rgba(255, 88, 80, 0.28);
 }
 
+.fw-coil {
+  color: var(--cyan);
+  border-color: rgba(82, 229, 255, 0.55);
+}
+
+.fw-coil:hover {
+  border-color: var(--cyan);
+  background: linear-gradient(180deg, rgba(22, 62, 86, 0.96), rgba(10, 28, 44, 0.98));
+  color: #e6fbff;
+  box-shadow: 0 0 14px rgba(82, 229, 255, 0.42);
+}
+
 .fw-hint {
   font-family: var(--font-mono);
   font-size: 9px;
