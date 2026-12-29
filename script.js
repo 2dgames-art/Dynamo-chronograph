@@ -1090,6 +1090,11 @@
       this.touchDashBtn = document.getElementById("touchDashBtn");
       this.touchPulseBtn = document.getElementById("touchPulseBtn");
 
+      this.fwRpmValue = document.getElementById("fwRpmValue");
+      this.fwCCWBtn = document.getElementById("fwCCWBtn");
+      this.fwCWBtn = document.getElementById("fwCWBtn");
+      this.fwBrakeBtn = document.getElementById("fwBrakeBtn");
+
       this.audio = new AudioEngine();
       this.records = loadRecords();
       this.mode = "calibration"; // "calibration" | "sprint"
@@ -1107,6 +1112,11 @@
       this.pitCache = null;
       this.pitFlow = 0;
       this.pitTurbineAngle = 0;
+      this.flywheelAngle = 0;
+      this.flywheelVel = 0.7; // gentle idle momentum (rad/s)
+      this.flywheelDrive = 0; // -1 CCW, 0 coast, +1 CW
+      this.flywheelBrake = false;
+      this.uiFwRpm = -1;
 
       // Ambient background gears & dust
       this.gears = [
@@ -1294,6 +1304,47 @@
       });
 
       this.canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+
+      // Mouse wheel smoothly imparts rotational impulse to the flywheel
+      this.canvas.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        const impulse = clamp(e.deltaY * 0.008, -1.8, 1.8);
+        this.flywheelVel = clamp(this.flywheelVel + impulse, -16, 16);
+      }, { passive: false });
+
+      // Flywheel HUD hold/click controls
+      if (this.fwCCWBtn && this.fwCWBtn && this.fwBrakeBtn) {
+        const bindHold = (btn, dir) => {
+          const start = (e) => {
+            e.preventDefault();
+            this.flywheelDrive = dir;
+            this.flywheelVel = clamp(this.flywheelVel + dir * 0.85, -16, 16);
+          };
+          const stop = () => {
+            if (this.flywheelDrive === dir) this.flywheelDrive = 0;
+          };
+          btn.addEventListener("mousedown", start);
+          btn.addEventListener("touchstart", start, { passive: false });
+          window.addEventListener("mouseup", stop);
+          window.addEventListener("touchend", stop);
+          btn.addEventListener("mouseleave", stop);
+        };
+        bindHold(this.fwCCWBtn, -1);
+        bindHold(this.fwCWBtn, 1);
+        this.fwBrakeBtn.addEventListener("mousedown", () => {
+          this.flywheelBrake = true;
+        });
+        this.fwBrakeBtn.addEventListener("touchstart", (e) => {
+          e.preventDefault();
+          this.flywheelBrake = true;
+        }, { passive: false });
+        window.addEventListener("mouseup", () => {
+          this.flywheelBrake = false;
+        });
+        window.addEventListener("touchend", () => {
+          this.flywheelBrake = false;
+        });
+      }
 
       // UI buttons
       this.startBtn.addEventListener("click", () => this.startGame());
@@ -2095,6 +2146,7 @@
         this.dust.forEach((m) => (m.a += m.speed * rawDt));
         this.pitFlow += rawDt * 42;
         this.pitTurbineAngle += rawDt * 1.1;
+        this.updateFlywheel(rawDt);
         this.phaseGate.pulse += rawDt * 3;
         return;
       }
@@ -2142,6 +2194,7 @@
       this.dust.forEach((m) => (m.a += m.speed * (0.35 + this.timeScale) * rawDt));
       this.pitFlow += rawDt * (38 + this.timeScale * 95);
       this.pitTurbineAngle += rawDt * (0.75 + this.timeScale * 2.1);
+      this.updateFlywheel(rawDt);
 
       // Sprint clock runs gently modulated by motion (never fully stops so tension stays high)
       if (this.mode === "sprint") {
@@ -2637,6 +2690,7 @@
       ctx.clip();
 
       this.drawUnderGlassClockwork(ctx);
+      this.drawFlywheel(ctx);
       this.drawLiveSubDials(ctx);
       this.drawPhaseGate(ctx);
       this.drawChronographHand(ctx);
@@ -2858,6 +2912,109 @@
         });
         ctx.restore();
       }
+    }
+
+    updateFlywheel(rawDt) {
+      let torque = this.flywheelDrive;
+      if (this.keys.has("KeyZ") || this.keys.has("BracketLeft")) torque -= 1;
+      if (this.keys.has("KeyX") || this.keys.has("BracketRight")) torque += 1;
+      torque = clamp(torque, -1, 1);
+
+      const braking = this.flywheelBrake || this.keys.has("KeyB");
+
+      if (braking) {
+        this.flywheelVel *= Math.exp(-6.5 * rawDt);
+        if (Math.abs(this.flywheelVel) < 0.03) this.flywheelVel = 0;
+      } else if (torque !== 0) {
+        // Smooth angular acceleration with high-inertia torque ramp
+        this.flywheelVel = clamp(this.flywheelVel + torque * 7.8 * rawDt, -16, 16);
+      } else {
+        // Gentle coast-down friction
+        this.flywheelVel *= Math.exp(-0.55 * rawDt);
+      }
+
+      this.flywheelAngle = normalizeAngle(this.flywheelAngle + this.flywheelVel * rawDt);
+
+      // High-RPM flywheel passively feeds a trickle of charge into the Dynamo Coil
+      if (this.state === "playing" && Math.abs(this.flywheelVel) > 1.2) {
+        const bonus = (Math.abs(this.flywheelVel) / 16) * 6.5 * rawDt;
+        this.player.charge = Math.min(100, this.player.charge + bonus);
+      }
+
+      // Update RPM readout in widget
+      if (this.fwRpmValue) {
+        const rpm = Math.round((Math.abs(this.flywheelVel) / TWO_PI) * 60);
+        if (rpm !== this.uiFwRpm) {
+          this.uiFwRpm = rpm;
+          const dirSign = this.flywheelVel < -0.1 ? "-" : "";
+          this.fwRpmValue.textContent = `${dirSign}${rpm} RPM`;
+        }
+      }
+    }
+
+    drawFlywheel(ctx) {
+      const r = this.arenaR * 0.62;
+      const speedNorm = clamp(Math.abs(this.flywheelVel) / 14, 0, 1);
+
+      ctx.save();
+      ctx.rotate(this.flywheelAngle);
+
+      // Subtle kinetic glow aura at higher RPM
+      if (speedNorm > 0.12) {
+        ctx.save();
+        ctx.strokeStyle = `rgba(82, 229, 255, ${speedNorm * 0.22})`;
+        ctx.lineWidth = 6 + speedNorm * 6;
+        ctx.shadowColor = COLORS.cyan;
+        ctx.shadowBlur = 12 * speedNorm;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.94, 0, TWO_PI);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Heavy machined outer inertia rim
+      ctx.strokeStyle = "rgba(182, 146, 78, 0.34)";
+      ctx.lineWidth = Math.max(8, r * 0.085);
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, TWO_PI);
+      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(246, 219, 160, 0.24)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, r + r * 0.042, 0, TWO_PI);
+      ctx.stroke();
+
+      // 6 curved steel-and-brass inertia spokes
+      for (let i = 0; i < 6; i++) {
+        ctx.save();
+        ctx.rotate((i / 6) * TWO_PI);
+        ctx.strokeStyle = "rgba(154, 174, 198, 0.22)";
+        ctx.lineWidth = Math.max(5, r * 0.042);
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(r * 0.16, 0);
+        ctx.quadraticCurveTo(r * 0.52, r * 0.18, r * 0.94, 0);
+        ctx.stroke();
+
+        // Outer counterweight block on rim
+        ctx.fillStyle = speedNorm > 0.5 ? "rgba(82, 229, 255, 0.42)" : "rgba(212, 173, 95, 0.38)";
+        ctx.beginPath();
+        ctx.arc(r, 0, Math.max(3, r * 0.032), 0, TWO_PI);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Inner central flywheel hub collar
+      ctx.fillStyle = "rgba(22, 34, 52, 0.48)";
+      ctx.strokeStyle = "rgba(212, 173, 95, 0.36)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.16, 0, TWO_PI);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.restore();
     }
 
     drawUnderGlassClockwork(ctx) {

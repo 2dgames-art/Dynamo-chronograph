@@ -1,289 +1,320 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>G1301: Dynamo Chronograph</title>
-  <link rel="stylesheet" href="style.css" />
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>G1301: Dynamo Chronograph</title>
+    <link rel="stylesheet" href="style.css" />
 </head>
+
 <body>
-  <div id="app" class="app-shell">
-    <canvas id="gameCanvas" aria-label="G1301: Dynamo Chronograph game arena"></canvas>
+    <div id="app" class="app-shell">
+        <canvas id="gameCanvas" aria-label="G1301: Dynamo Chronograph game arena"></canvas>
 
-    <!-- Active In-Game HUD -->
-    <div id="hud" class="hud hidden" aria-live="polite">
-      <div class="hud-corner hud-left">
-        <div class="hud-pill hud-integrity">
-          <span class="hud-label">JEWELS</span>
-          <div id="integrityPips" class="integrity-pips" aria-label="Integrity"></div>
-        </div>
-        <div class="hud-pill">
-          <span id="phaseLabel" class="hud-label">WAVE</span>
-          <span id="phaseValue" class="hud-value">01</span>
-        </div>
-        <div class="hud-pill hud-charge-pill">
-          <span class="hud-label">COIL</span>
-          <div class="charge-bar">
-            <div id="chargeFill" class="charge-fill"></div>
-          </div>
-          <span id="chargeValue" class="hud-mini">0%</span>
-        </div>
-      </div>
+        <!-- Active In-Game HUD -->
+        <div id="hud" class="hud hidden" aria-live="polite">
+            <div class="hud-corner hud-left">
+                <div class="hud-pill hud-integrity">
+                    <span class="hud-label">JEWELS</span>
+                    <div id="integrityPips" class="integrity-pips" aria-label="Integrity"></div>
+                </div>
+                <div class="hud-pill">
+                    <span id="phaseLabel" class="hud-label">WAVE</span>
+                    <span id="phaseValue" class="hud-value">01</span>
+                </div>
+                <div class="hud-pill hud-charge-pill">
+                    <span class="hud-label">COIL</span>
+                    <div class="charge-bar">
+                        <div id="chargeFill" class="charge-fill"></div>
+                    </div>
+                    <span id="chargeValue" class="hud-mini">0%</span>
+                </div>
+            </div>
 
-      <div class="hud-corner hud-right">
-        <div class="hud-pill hud-score-pill">
-          <span class="hud-label">SCORE</span>
-          <span id="scoreValue" class="hud-value">000000</span>
+            <div class="hud-corner hud-right">
+                <div class="hud-pill hud-score-pill">
+                    <span class="hud-label">SCORE</span>
+                    <span id="scoreValue" class="hud-value">000000</span>
+                </div>
+                <div id="comboPill" class="hud-pill hud-combo">
+                    <span class="hud-label">SYNC</span>
+                    <span id="comboValue" class="hud-value">×1</span>
+                </div>
+                <div class="hud-actions">
+                    <button id="muteBtn" class="icon-btn" type="button" title="Mute / Unmute (M)"
+                        aria-label="Toggle Audio">
+                        <svg viewBox="0 0 24 24" class="icon-svg" id="soundIconOn">
+                            <path d="M11 5L6 9H2v6h4l5 4V5z" fill="currentColor" />
+                            <path d="M15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" />
+                        </svg>
+                        <svg viewBox="0 0 24 24" class="icon-svg hidden" id="soundIconOff">
+                            <path d="M11 5L6 9H2v6h4l5 4V5z" fill="currentColor" />
+                            <path d="M22 9l-6 6M16 9l6 6" fill="none" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" />
+                        </svg>
+                    </button>
+                    <button id="pauseBtn" class="icon-btn" type="button" title="Pause (P / Esc)"
+                        aria-label="Pause Game">
+                        <svg viewBox="0 0 24 24" class="icon-svg">
+                            <rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor" />
+                            <rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
         </div>
-        <div id="comboPill" class="hud-pill hud-combo">
-          <span class="hud-label">SYNC</span>
-          <span id="comboValue" class="hud-value">×1</span>
+
+        <!-- Transient Banner (Wave / Boss / Sync hint) -->
+        <div id="banner" class="banner hidden" aria-hidden="true">
+            <div id="bannerSub" class="banner-sub">CALIBRATION</div>
+            <div id="bannerMain" class="banner-main">WAVE 01</div>
         </div>
-        <div class="hud-actions">
-          <button id="muteBtn" class="icon-btn" type="button" title="Mute / Unmute (M)" aria-label="Toggle Audio">
-            <svg viewBox="0 0 24 24" class="icon-svg" id="soundIconOn">
-              <path d="M11 5L6 9H2v6h4l5 4V5z" fill="currentColor" />
-              <path d="M15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-            </svg>
-            <svg viewBox="0 0 24 24" class="icon-svg hidden" id="soundIconOff">
-              <path d="M11 5L6 9H2v6h4l5 4V5z" fill="currentColor" />
-              <path d="M22 9l-6 6M16 9l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-            </svg>
-          </button>
-          <button id="pauseBtn" class="icon-btn" type="button" title="Pause (P / Esc)" aria-label="Pause Game">
-            <svg viewBox="0 0 24 24" class="icon-svg">
-              <rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor" />
-              <rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor" />
-            </svg>
-          </button>
+
+        <!-- Start Title Overlay (Futuristic Industrial Main Menu) -->
+        <section id="titleOverlay" class="overlay">
+            <div class="plate title-plate industrial-plate">
+                <div class="hazard-bar"></div>
+                <div class="plate-screw screw-tl"></div>
+                <div class="plate-screw screw-tr"></div>
+                <div class="plate-screw screw-bl"></div>
+                <div class="plate-screw screw-br"></div>
+
+                <div class="telemetry-bar">
+                    <span class="led-dot"></span>
+                    <span class="serial-stamp">CAL. NO. G-1301 // SYSTEM ONLINE</span>
+                    <span class="telemetry-tag">MK-IV</span>
+                </div>
+
+                <h1 class="game-title">
+                    <span class="title-code">G1301</span>
+                    <span class="title-sub">DYNAMO CHRONOGRAPH</span>
+                </h1>
+
+                <p class="tagline">
+                    Motion winds time. Slice through clockwork hazards, sync with the golden dial arc, and discharge the
+                    coil.
+                </p>
+
+                <div class="selected-level-bar">
+                    <span class="sel-label">ACTIVE SECTOR</span>
+                    <span id="selectedLevelName" class="sel-value">SECTOR 01 · CALIBRATION</span>
+                </div>
+
+                <!-- Primary Industrial Menu Buttons -->
+                <nav class="menu-stack" aria-label="Main Menu">
+                    <button id="startBtn" class="ind-btn ind-btn-primary" type="button">
+                        <span class="btn-led"></span>
+                        <span class="btn-text">PLAY GAME</span>
+                        <span class="btn-code">01</span>
+                    </button>
+                    <button id="levelSelectBtn" class="ind-btn" type="button">
+                        <span class="btn-led"></span>
+                        <span class="btn-text">LEVEL SELECTION</span>
+                        <span class="btn-code">02</span>
+                    </button>
+                    <button id="instructionsBtn" class="ind-btn" type="button">
+                        <span class="btn-led"></span>
+                        <span class="btn-text">INSTRUCTIONS</span>
+                        <span class="btn-code">03</span>
+                    </button>
+                    <button id="menuRestartBtn" class="ind-btn ind-btn-warn" type="button">
+                        <span class="btn-led"></span>
+                        <span class="btn-text">RESTART</span>
+                        <span class="btn-code">04</span>
+                    </button>
+                </nav>
+
+                <div class="best-strip">
+                    <span class="best-label">BEST RECORD</span>
+                    <span id="titleBestScore" class="best-value">0</span>
+                    <span class="best-divider">·</span>
+                    <span id="titleBestMeta" class="best-meta">WAVE 01</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Level Selection Overlay -->
+        <section id="levelOverlay" class="overlay hidden">
+            <div class="plate modal-plate industrial-plate">
+                <div class="hazard-bar"></div>
+                <div class="plate-screw screw-tl"></div>
+                <div class="plate-screw screw-tr"></div>
+                <div class="plate-screw screw-bl"></div>
+                <div class="plate-screw screw-br"></div>
+
+                <div class="serial-stamp">SECTOR DIRECTORY // SELECT DEPLOYMENT</div>
+                <h2 class="modal-title">LEVEL SELECTION</h2>
+
+                <div class="level-grid" role="radiogroup" aria-label="Select Level">
+                    <button id="levelCal1" class="level-card active" type="button" data-mode="calibration" data-wave="1"
+                        data-label="SECTOR 01 · CALIBRATION" aria-checked="true">
+                        <span class="level-badge">WAVE 01</span>
+                        <span class="level-name">SECTOR 01</span>
+                        <span class="level-desc">Standard calibration waves &amp; drones</span>
+                    </button>
+                    <button id="levelCal3" class="level-card" type="button" data-mode="calibration" data-wave="3"
+                        data-label="SECTOR 02 · WARDEN BAY" aria-checked="false">
+                        <span class="level-badge badge-ruby">BOSS · W03</span>
+                        <span class="level-name">WARDEN BAY</span>
+                        <span class="level-desc">Jump directly into Mainspring Warden</span>
+                    </button>
+                    <button id="levelCal5" class="level-card" type="button" data-mode="calibration" data-wave="5"
+                        data-label="SECTOR 03 · OVERCLOCK" aria-checked="false">
+                        <span class="level-badge badge-amber">HARD · W05</span>
+                        <span class="level-name">OVERCLOCK</span>
+                        <span class="level-desc">High-speed industrial swarm trial</span>
+                    </button>
+                    <button id="levelSprint" class="level-card" type="button" data-mode="sprint" data-wave="1"
+                        data-label="SPRINT 60 · TIME TRIAL" aria-checked="false">
+                        <span class="level-badge badge-cyan">60s TRIAL</span>
+                        <span class="level-name">SPRINT 60</span>
+                        <span class="level-desc">Race the clock · Sync adds +2.5s</span>
+                    </button>
+                </div>
+
+                <div class="modal-actions row-actions">
+                    <button id="levelPlayBtn" class="brass-btn" type="button"><span>LAUNCH</span></button>
+                    <button id="levelBackBtn" class="ghost-btn" type="button">BACK</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Instructions Overlay -->
+        <section id="instructionsOverlay" class="overlay hidden">
+            <div class="plate modal-plate industrial-plate">
+                <div class="hazard-bar"></div>
+                <div class="plate-screw screw-tl"></div>
+                <div class="plate-screw screw-tr"></div>
+                <div class="plate-screw screw-bl"></div>
+                <div class="plate-screw screw-br"></div>
+
+                <div class="serial-stamp">OPERATOR MANUAL // G-1301</div>
+                <h2 class="modal-title">INSTRUCTIONS</h2>
+
+                <div class="manual-list">
+                    <div class="manual-row">
+                        <div class="manual-keys"><kbd>WASD</kbd> <kbd>ARROWS</kbd></div>
+                        <div class="manual-text"><strong>Move &amp; Wind Time</strong> — Moving charges the dynamo coil
+                            and speeds up the dial. Standing still slows time.</div>
+                    </div>
+                    <div class="manual-row">
+                        <div class="manual-keys"><kbd>SPACE</kbd> <kbd>LMB</kbd></div>
+                        <div class="manual-text"><strong>Dash-Slice</strong> — Slice enemies to refund a dash charge, or
+                            dash through amber orbs to deflect them back.</div>
+                    </div>
+                    <div class="manual-row">
+                        <div class="manual-keys"><kbd>E</kbd> <kbd>RMB</kbd></div>
+                        <div class="manual-text"><strong>Chrono-Pulse</strong> — At 50%+ coil charge, unleash an EMP
+                            ring. At 100%, trigger an <em>Overclock</em> blast.</div>
+                    </div>
+                    <div class="manual-row">
+                        <div class="manual-keys"><kbd>SYNC</kbd></div>
+                        <div class="manual-text"><strong>Golden Arc Bonus</strong> — Stand inside the glowing rim arc as
+                            the red sweep hand crosses it for huge rewards.</div>
+                    </div>
+                    <div class="manual-row">
+                        <div class="manual-keys"><kbd>P</kbd> <kbd>M</kbd> <kbd>R</kbd></div>
+                        <div class="manual-text"><strong>Utilities</strong> — Pause / Resume (<kbd>P</kbd> or
+                            <kbd>Esc</kbd>), Mute Audio (<kbd>M</kbd>), Quick Restart (<kbd>R</kbd>).</div>
+                    </div>
+                </div>
+
+                <div class="modal-actions">
+                    <button id="instructionsBackBtn" class="brass-btn" type="button"><span>GOT IT</span></button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Pause Overlay -->
+        <section id="pauseOverlay" class="overlay hidden">
+            <div class="plate modal-plate">
+                <div class="serial-stamp">ESCAPEMENT LOCKED</div>
+                <h2 class="modal-title">PAUSED</h2>
+                <div class="modal-actions">
+                    <button id="resumeBtn" class="brass-btn" type="button"><span>RESUME</span></button>
+                    <button id="restartFromPauseBtn" class="ghost-btn" type="button">RECALIBRATE</button>
+                    <button id="menuFromPauseBtn" class="ghost-btn" type="button">MAIN DIAL</button>
+                </div>
+                <p class="modal-hint">Press <kbd>P</kbd> or <kbd>Esc</kbd> to resume · <kbd>R</kbd> to restart</p>
+            </div>
+        </section>
+
+        <!-- Game Over Overlay -->
+        <section id="gameOverOverlay" class="overlay hidden">
+            <div class="plate modal-plate">
+                <div class="plate-screw screw-tl"></div>
+                <div class="plate-screw screw-tr"></div>
+                <div class="plate-screw screw-bl"></div>
+                <div class="plate-screw screw-br"></div>
+
+                <div id="goStamp" class="serial-stamp">MAINSPRING UNWOUND</div>
+                <h2 id="goTitle" class="modal-title">RUN COMPLETE</h2>
+                <div id="newRecordBadge" class="record-badge hidden">★ NEW CHRONO RECORD</div>
+
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <span class="stat-label">FINAL SCORE</span>
+                        <span id="goScore" class="stat-value accent">0</span>
+                    </div>
+                    <div class="stat-box">
+                        <span class="stat-label">BEST SCORE</span>
+                        <span id="goBest" class="stat-value">0</span>
+                    </div>
+                    <div class="stat-box">
+                        <span id="goMetaLabel" class="stat-label">WAVE</span>
+                        <span id="goMetaValue" class="stat-value">1</span>
+                    </div>
+                    <div class="stat-box">
+                        <span class="stat-label">MAX SYNC</span>
+                        <span id="goMaxCombo" class="stat-value">×1</span>
+                    </div>
+                    <div class="stat-box">
+                        <span class="stat-label">SHATTERED</span>
+                        <span id="goKills" class="stat-value">0</span>
+                    </div>
+                    <div class="stat-box">
+                        <span class="stat-label">PERFECT SYNCS</span>
+                        <span id="goSyncs" class="stat-value">0</span>
+                    </div>
+                </div>
+
+                <div class="modal-actions">
+                    <button id="retryBtn" class="brass-btn" type="button"><span>WIND AGAIN</span></button>
+                    <button id="menuFromGoBtn" class="ghost-btn" type="button">MAIN DIAL</button>
+                </div>
+                <p class="modal-hint">Press <kbd>R</kbd> or <kbd>Enter</kbd> to restart immediately</p>
+            </div>
+        </section>
+
+        <!-- Touch Controls (shown only on coarse-pointer / touch devices) -->
+        <div id="touchControls" class="touch-controls hidden" aria-hidden="true">
+            <div id="touchPad" class="touch-pad">
+                <div id="touchKnob" class="touch-knob"></div>
+            </div>
+            <div class="touch-buttons">
+                <button id="touchPulseBtn" class="touch-btn touch-pulse" type="button">PULSE</button>
+                <button id="touchDashBtn" class="touch-btn touch-dash" type="button">DASH</button>
+            </div>
         </div>
-      </div>
+
+        <!-- Rotating Flywheel Control Widget -->
+        <div id="flywheelWidget" class="flywheel-widget" aria-label="Flywheel Rotating Controls">
+            <div class="fw-header">
+                <span class="fw-label">FLYWHEEL</span>
+                <span id="fwRpmValue" class="fw-rpm">0 RPM</span>
+            </div>
+            <div class="fw-controls">
+                <button id="fwCCWBtn" class="fw-btn" type="button" title="Spin Counter-Clockwise (Hold Z / [)" aria-label="Spin Flywheel Counter-Clockwise">⟲</button>
+                <button id="fwBrakeBtn" class="fw-btn fw-brake" type="button" title="Brake Flywheel (B)" aria-label="Brake Flywheel">■</button>
+                <button id="fwCWBtn" class="fw-btn" type="button" title="Spin Clockwise (Hold X / ])" aria-label="Spin Flywheel Clockwise">⟳</button>
+            </div>
+            <div class="fw-hint"><kbd>Z</kbd> / <kbd>X</kbd> or Wheel</div>
+        </div>
     </div>
 
-    <!-- Transient Banner (Wave / Boss / Sync hint) -->
-    <div id="banner" class="banner hidden" aria-hidden="true">
-      <div id="bannerSub" class="banner-sub">CALIBRATION</div>
-      <div id="bannerMain" class="banner-main">WAVE 01</div>
-    </div>
-
-    <!-- Start Title Overlay (Futuristic Industrial Main Menu) -->
-    <section id="titleOverlay" class="overlay">
-      <div class="plate title-plate industrial-plate">
-        <div class="hazard-bar"></div>
-        <div class="plate-screw screw-tl"></div>
-        <div class="plate-screw screw-tr"></div>
-        <div class="plate-screw screw-bl"></div>
-        <div class="plate-screw screw-br"></div>
-
-        <div class="telemetry-bar">
-          <span class="led-dot"></span>
-          <span class="serial-stamp">CAL. NO. G-1301 // SYSTEM ONLINE</span>
-          <span class="telemetry-tag">MK-IV</span>
-        </div>
-
-        <h1 class="game-title">
-          <span class="title-code">G1301</span>
-          <span class="title-sub">DYNAMO CHRONOGRAPH</span>
-        </h1>
-
-        <p class="tagline">
-          Motion winds time. Slice through clockwork hazards, sync with the golden dial arc, and discharge the coil.
-        </p>
-
-        <div class="selected-level-bar">
-          <span class="sel-label">ACTIVE SECTOR</span>
-          <span id="selectedLevelName" class="sel-value">SECTOR 01 · CALIBRATION</span>
-        </div>
-
-        <!-- Primary Industrial Menu Buttons -->
-        <nav class="menu-stack" aria-label="Main Menu">
-          <button id="startBtn" class="ind-btn ind-btn-primary" type="button">
-            <span class="btn-led"></span>
-            <span class="btn-text">PLAY GAME</span>
-            <span class="btn-code">01</span>
-          </button>
-          <button id="levelSelectBtn" class="ind-btn" type="button">
-            <span class="btn-led"></span>
-            <span class="btn-text">LEVEL SELECTION</span>
-            <span class="btn-code">02</span>
-          </button>
-          <button id="instructionsBtn" class="ind-btn" type="button">
-            <span class="btn-led"></span>
-            <span class="btn-text">INSTRUCTIONS</span>
-            <span class="btn-code">03</span>
-          </button>
-          <button id="menuRestartBtn" class="ind-btn ind-btn-warn" type="button">
-            <span class="btn-led"></span>
-            <span class="btn-text">RESTART</span>
-            <span class="btn-code">04</span>
-          </button>
-        </nav>
-
-        <div class="best-strip">
-          <span class="best-label">BEST RECORD</span>
-          <span id="titleBestScore" class="best-value">0</span>
-          <span class="best-divider">·</span>
-          <span id="titleBestMeta" class="best-meta">WAVE 01</span>
-        </div>
-      </div>
-    </section>
-
-    <!-- Level Selection Overlay -->
-    <section id="levelOverlay" class="overlay hidden">
-      <div class="plate modal-plate industrial-plate">
-        <div class="hazard-bar"></div>
-        <div class="plate-screw screw-tl"></div>
-        <div class="plate-screw screw-tr"></div>
-        <div class="plate-screw screw-bl"></div>
-        <div class="plate-screw screw-br"></div>
-
-        <div class="serial-stamp">SECTOR DIRECTORY // SELECT DEPLOYMENT</div>
-        <h2 class="modal-title">LEVEL SELECTION</h2>
-
-        <div class="level-grid" role="radiogroup" aria-label="Select Level">
-          <button id="levelCal1" class="level-card active" type="button" data-mode="calibration" data-wave="1" data-label="SECTOR 01 · CALIBRATION" aria-checked="true">
-            <span class="level-badge">WAVE 01</span>
-            <span class="level-name">SECTOR 01</span>
-            <span class="level-desc">Standard calibration waves &amp; drones</span>
-          </button>
-          <button id="levelCal3" class="level-card" type="button" data-mode="calibration" data-wave="3" data-label="SECTOR 02 · WARDEN BAY" aria-checked="false">
-            <span class="level-badge badge-ruby">BOSS · W03</span>
-            <span class="level-name">WARDEN BAY</span>
-            <span class="level-desc">Jump directly into Mainspring Warden</span>
-          </button>
-          <button id="levelCal5" class="level-card" type="button" data-mode="calibration" data-wave="5" data-label="SECTOR 03 · OVERCLOCK" aria-checked="false">
-            <span class="level-badge badge-amber">HARD · W05</span>
-            <span class="level-name">OVERCLOCK</span>
-            <span class="level-desc">High-speed industrial swarm trial</span>
-          </button>
-          <button id="levelSprint" class="level-card" type="button" data-mode="sprint" data-wave="1" data-label="SPRINT 60 · TIME TRIAL" aria-checked="false">
-            <span class="level-badge badge-cyan">60s TRIAL</span>
-            <span class="level-name">SPRINT 60</span>
-            <span class="level-desc">Race the clock · Sync adds +2.5s</span>
-          </button>
-        </div>
-
-        <div class="modal-actions row-actions">
-          <button id="levelPlayBtn" class="brass-btn" type="button"><span>LAUNCH</span></button>
-          <button id="levelBackBtn" class="ghost-btn" type="button">BACK</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- Instructions Overlay -->
-    <section id="instructionsOverlay" class="overlay hidden">
-      <div class="plate modal-plate industrial-plate">
-        <div class="hazard-bar"></div>
-        <div class="plate-screw screw-tl"></div>
-        <div class="plate-screw screw-tr"></div>
-        <div class="plate-screw screw-bl"></div>
-        <div class="plate-screw screw-br"></div>
-
-        <div class="serial-stamp">OPERATOR MANUAL // G-1301</div>
-        <h2 class="modal-title">INSTRUCTIONS</h2>
-
-        <div class="manual-list">
-          <div class="manual-row">
-            <div class="manual-keys"><kbd>WASD</kbd> <kbd>ARROWS</kbd></div>
-            <div class="manual-text"><strong>Move &amp; Wind Time</strong> — Moving charges the dynamo coil and speeds up the dial. Standing still slows time.</div>
-          </div>
-          <div class="manual-row">
-            <div class="manual-keys"><kbd>SPACE</kbd> <kbd>LMB</kbd></div>
-            <div class="manual-text"><strong>Dash-Slice</strong> — Slice enemies to refund a dash charge, or dash through amber orbs to deflect them back.</div>
-          </div>
-          <div class="manual-row">
-            <div class="manual-keys"><kbd>E</kbd> <kbd>RMB</kbd></div>
-            <div class="manual-text"><strong>Chrono-Pulse</strong> — At 50%+ coil charge, unleash an EMP ring. At 100%, trigger an <em>Overclock</em> blast.</div>
-          </div>
-          <div class="manual-row">
-            <div class="manual-keys"><kbd>SYNC</kbd></div>
-            <div class="manual-text"><strong>Golden Arc Bonus</strong> — Stand inside the glowing rim arc as the red sweep hand crosses it for huge rewards.</div>
-          </div>
-          <div class="manual-row">
-            <div class="manual-keys"><kbd>P</kbd> <kbd>M</kbd> <kbd>R</kbd></div>
-            <div class="manual-text"><strong>Utilities</strong> — Pause / Resume (<kbd>P</kbd> or <kbd>Esc</kbd>), Mute Audio (<kbd>M</kbd>), Quick Restart (<kbd>R</kbd>).</div>
-          </div>
-        </div>
-
-        <div class="modal-actions">
-          <button id="instructionsBackBtn" class="brass-btn" type="button"><span>GOT IT</span></button>
-        </div>
-      </div>
-    </section>
-
-    <!-- Pause Overlay -->
-    <section id="pauseOverlay" class="overlay hidden">
-      <div class="plate modal-plate">
-        <div class="serial-stamp">ESCAPEMENT LOCKED</div>
-        <h2 class="modal-title">PAUSED</h2>
-        <div class="modal-actions">
-          <button id="resumeBtn" class="brass-btn" type="button"><span>RESUME</span></button>
-          <button id="restartFromPauseBtn" class="ghost-btn" type="button">RECALIBRATE</button>
-          <button id="menuFromPauseBtn" class="ghost-btn" type="button">MAIN DIAL</button>
-        </div>
-        <p class="modal-hint">Press <kbd>P</kbd> or <kbd>Esc</kbd> to resume · <kbd>R</kbd> to restart</p>
-      </div>
-    </section>
-
-    <!-- Game Over Overlay -->
-    <section id="gameOverOverlay" class="overlay hidden">
-      <div class="plate modal-plate">
-        <div class="plate-screw screw-tl"></div>
-        <div class="plate-screw screw-tr"></div>
-        <div class="plate-screw screw-bl"></div>
-        <div class="plate-screw screw-br"></div>
-
-        <div id="goStamp" class="serial-stamp">MAINSPRING UNWOUND</div>
-        <h2 id="goTitle" class="modal-title">RUN COMPLETE</h2>
-        <div id="newRecordBadge" class="record-badge hidden">★ NEW CHRONO RECORD</div>
-
-        <div class="stats-grid">
-          <div class="stat-box">
-            <span class="stat-label">FINAL SCORE</span>
-            <span id="goScore" class="stat-value accent">0</span>
-          </div>
-          <div class="stat-box">
-            <span class="stat-label">BEST SCORE</span>
-            <span id="goBest" class="stat-value">0</span>
-          </div>
-          <div class="stat-box">
-            <span id="goMetaLabel" class="stat-label">WAVE</span>
-            <span id="goMetaValue" class="stat-value">1</span>
-          </div>
-          <div class="stat-box">
-            <span class="stat-label">MAX SYNC</span>
-            <span id="goMaxCombo" class="stat-value">×1</span>
-          </div>
-          <div class="stat-box">
-            <span class="stat-label">SHATTERED</span>
-            <span id="goKills" class="stat-value">0</span>
-          </div>
-          <div class="stat-box">
-            <span class="stat-label">PERFECT SYNCS</span>
-            <span id="goSyncs" class="stat-value">0</span>
-          </div>
-        </div>
-
-        <div class="modal-actions">
-          <button id="retryBtn" class="brass-btn" type="button"><span>WIND AGAIN</span></button>
-          <button id="menuFromGoBtn" class="ghost-btn" type="button">MAIN DIAL</button>
-        </div>
-        <p class="modal-hint">Press <kbd>R</kbd> or <kbd>Enter</kbd> to restart immediately</p>
-      </div>
-    </section>
-
-    <!-- Touch Controls (shown only on coarse-pointer / touch devices) -->
-    <div id="touchControls" class="touch-controls hidden" aria-hidden="true">
-      <div id="touchPad" class="touch-pad">
-        <div id="touchKnob" class="touch-knob"></div>
-      </div>
-      <div class="touch-buttons">
-        <button id="touchPulseBtn" class="touch-btn touch-pulse" type="button">PULSE</button>
-        <button id="touchDashBtn" class="touch-btn touch-dash" type="button">DASH</button>
-      </div>
-    </div>
-  </div>
-
-  <script src="script.js"></script>
+    <script src="script.js"></script>
 </body>
+
 </html>

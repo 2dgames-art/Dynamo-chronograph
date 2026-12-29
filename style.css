@@ -1025,6 +1025,95 @@ kbd {
   transform: scale(0.92);
 }
 
+/* ================= FLYWHEEL CONTROL WIDGET ================= */
+.flywheel-widget {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 16;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, rgba(16, 28, 46, 0.9), rgba(8, 15, 26, 0.94));
+  border: 1px solid rgba(212, 173, 95, 0.48);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(244, 216, 149, 0.16);
+  backdrop-filter: blur(6px);
+  pointer-events: auto;
+}
+
+.fw-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.fw-label {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--brass);
+}
+
+.fw-rpm {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--cyan);
+  min-width: 58px;
+  text-align: right;
+}
+
+.fw-controls {
+  display: flex;
+  gap: 6px;
+}
+
+.fw-btn {
+  width: 36px;
+  height: 30px;
+  border-radius: 4px;
+  border: 1px solid rgba(212, 173, 95, 0.5);
+  background: linear-gradient(180deg, rgba(24, 40, 64, 0.95), rgba(10, 18, 30, 0.96));
+  color: var(--brass-bright);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.1s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.fw-btn:hover {
+  border-color: var(--cyan);
+  color: var(--cyan);
+  box-shadow: 0 0 10px rgba(82, 229, 255, 0.28);
+}
+
+.fw-btn:active {
+  transform: scale(0.92);
+}
+
+.fw-brake {
+  font-size: 10px;
+  color: var(--ruby);
+  border-color: rgba(255, 88, 80, 0.45);
+}
+
+.fw-brake:hover {
+  border-color: var(--ruby);
+  color: #ffb3ae;
+  box-shadow: 0 0 10px rgba(255, 88, 80, 0.28);
+}
+
+.fw-hint {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--muted);
+  text-align: center;
+}
+
 @media (max-width: 680px) {
   .hud {
     padding: 10px 12px;
